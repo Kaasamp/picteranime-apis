@@ -5,7 +5,8 @@
   "description": "PicterAnime media request detector",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "postinstall": "puppeteer browsers install chrome"
   },
   "engines": {
     "node": ">=20"
