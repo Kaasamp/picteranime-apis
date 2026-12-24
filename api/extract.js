@@ -1,6 +1,4 @@
 
-const puppeteer = require("puppeteer-core");
-
 module.exports = async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -47,10 +45,15 @@ module.exports = async (req, res) => {
     let browser;
 
     try {
-        // Import Chromium menggunakan dynamic import
+        // Dynamic import Chromium
         const chromiumModule = await import("@sparticuz/chromium");
         const chromium = chromiumModule.default ?? chromiumModule;
 
+        // Dynamic import Puppeteer
+        const puppeteerModule = await import("puppeteer-core");
+        const puppeteer = puppeteerModule.default ?? puppeteerModule;
+
+        // Launch browser
         browser = await puppeteer.launch({
             args: chromium.args,
             executablePath: await chromium.executablePath(),
@@ -64,11 +67,16 @@ module.exports = async (req, res) => {
             /\.mp4(?:$|[?#])/i.test(url) ||
             type.toLowerCase().includes("video/mp4");
 
+        // Detect video requests
         page.on("request", request => {
             const url = request.url();
-            if (isVideo(url)) found.add(url);
+
+            if (isVideo(url)) {
+                found.add(url);
+            }
         });
 
+        // Detect video responses
         page.on("response", response => {
             const url = response.url();
             const type = response.headers()["content-type"] || "";
@@ -78,11 +86,13 @@ module.exports = async (req, res) => {
             }
         });
 
+        // Open embed page
         await page.goto(embed, {
             waitUntil: "domcontentloaded",
             timeout: 20000
         });
 
+        // Wait for video requests
         await new Promise(resolve => setTimeout(resolve, 10000));
 
         const videos = [...found];
@@ -95,7 +105,7 @@ module.exports = async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("EXTRACT ERROR:", error);
 
         return res.status(500).json({
             status: "error",
@@ -104,7 +114,7 @@ module.exports = async (req, res) => {
 
     } finally {
         if (browser) {
-            await browser.close();
+            await browser.close().catch(console.error);
         }
     }
 };
