@@ -45,15 +45,12 @@ module.exports = async (req, res) => {
     let browser;
 
     try {
-        // Dynamic import Chromium
         const chromiumModule = await import("@sparticuz/chromium");
         const chromium = chromiumModule.default ?? chromiumModule;
 
-        // Dynamic import Puppeteer
         const puppeteerModule = await import("puppeteer-core");
         const puppeteer = puppeteerModule.default ?? puppeteerModule;
 
-        // Launch browser
         browser = await puppeteer.launch({
             args: chromium.args,
             executablePath: await chromium.executablePath(),
@@ -62,38 +59,51 @@ module.exports = async (req, res) => {
 
         const page = await browser.newPage();
         const found = new Set();
+        const errors = [];
 
-        const isVideo = (url, type = "") =>
-            /\.mp4(?:$|[?#])/i.test(url) ||
-            type.toLowerCase().includes("video/mp4");
+        let requestCount = 0;
 
-        // Detect video requests
         page.on("request", request => {
+            requestCount++;
+
             const url = request.url();
 
-            if (isVideo(url)) {
+            if (/\.mp4(?:$|[?#])/i.test(url)) {
                 found.add(url);
             }
         });
 
-        // Detect video responses
         page.on("response", response => {
             const url = response.url();
             const type = response.headers()["content-type"] || "";
 
-            if (isVideo(url, type)) {
+            if (
+                /\.mp4(?:$|[?#])/i.test(url) ||
+                type.toLowerCase().includes("video/mp4")
+            ) {
                 found.add(url);
             }
         });
 
-        // Open embed page
+        page.on("requestfailed", request => {
+            errors.push({
+                url: request.url(),
+                error: request.failure()?.errorText || "Request failed"
+            });
+        });
+
         await page.goto(embed, {
             waitUntil: "domcontentloaded",
             timeout: 20000
         });
 
-        // Wait for video requests
-        await new Promise(resolve => setTimeout(resolve, 10000));
+        await new Promise(resolve => setTimeout(resolve, 15000));
+
+        const diagnostics = await page.evaluate(() => ({
+            title: document.title,
+            currentUrl: location.href,
+            iframes: [...document.querySelectorAll("iframe")].map(frame => frame.src)
+        }));
 
         const videos = [...found];
 
@@ -101,7 +111,12 @@ module.exports = async (req, res) => {
             status: videos.length ? "success" : "not_found",
             embed,
             count: videos.length,
-            videos
+            videos,
+            diagnostics: {
+                ...diagnostics,
+                requestCount,
+                failedRequests: errors.slice(0, 15)
+            }
         });
 
     } catch (error) {

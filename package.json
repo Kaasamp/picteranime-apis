@@ -12,6 +12,7 @@
   "dependencies": {
     "@sparticuz/chromium": "^158.0.1",
     "express": "^4.22.3",
+    "puppeteer": "^26.3.0",
     "puppeteer-core": "^26.3.0"
   }
 }
