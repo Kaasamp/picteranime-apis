@@ -1,5 +1,4 @@
 
-const chromium = require("@sparticuz/chromium");
 const puppeteer = require("puppeteer-core");
 
 module.exports = async (req, res) => {
@@ -48,6 +47,10 @@ module.exports = async (req, res) => {
     let browser;
 
     try {
+        // Import Chromium menggunakan dynamic import
+        const chromiumModule = await import("@sparticuz/chromium");
+        const chromium = chromiumModule.default ?? chromiumModule;
+
         browser = await puppeteer.launch({
             args: chromium.args,
             executablePath: await chromium.executablePath(),
@@ -69,7 +72,10 @@ module.exports = async (req, res) => {
         page.on("response", response => {
             const url = response.url();
             const type = response.headers()["content-type"] || "";
-            if (isVideo(url, type)) found.add(url);
+
+            if (isVideo(url, type)) {
+                found.add(url);
+            }
         });
 
         await page.goto(embed, {
@@ -97,6 +103,8 @@ module.exports = async (req, res) => {
         });
 
     } finally {
-        if (browser) await browser.close();
+        if (browser) {
+            await browser.close();
+        }
     }
 };
