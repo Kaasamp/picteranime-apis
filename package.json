@@ -1,18 +1,17 @@
-
 {
   "name": "picteranime-api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "PicterAnime media request detector",
-  "main": "server.js",
+  "main": "api/extract.js",
   "scripts": {
-    "start": "node server.js",
-    "postinstall": "puppeteer browsers install chrome"
+    "start": "node server.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "puppeteer": "^24.15.0"
+    "@sparticuz/chromium": "^158.0.1",
+    "express": "^4.22.3",
+    "puppeteer-core": "^26.3.0"
   }
 }
